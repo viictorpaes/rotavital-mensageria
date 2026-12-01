@@ -182,12 +182,12 @@ No contexto do **Rota Vital** (onde `AlocacaoController` recebe requisições ho
 
 ## Evidências
 
-Na pasta [`evidencias/`](./evidencias) ficam armazenados os prints dos comandos e das saídas de execução:
+Todos os prints de terminal (`.png`) e registros brutos (`.txt`) dos comandos executados podem ser gerados automaticamente com `python gerar_evidencias.py` e ficam armazenados na pasta [`evidencias/`](./evidencias):
 
-- `01-elasticmq-e-create-queue.png` — Container `softwaremill/elasticmq-native` ativo na porta `9324` e criação da fila `guias` com `VisibilityTimeout=15`;
-- `02-um-consumidor-e-visibility-timeout.png` — Execução do `produtor.py` (21 mensagens) + 1 consumidor gerando `G-R-001`..`G-R-020` e a mensagem inválida voltando a cada 15 s com `ApproximateReceiveCount` subindo (`1`, `2`, `3`);
-- `03-dois-consumidores-dividindo-carga.png` — Dois terminais com `consumidor.py` (PIDs distintos) dividindo as 20 mensagens e recebendo a reentrega da mensagem inválida;
-- `04-opcional-dlq.png` *(opcional)* — Execução de `configurar_dlq.py` movendo a mensagem inválida para `guias-dlq` após 3 tentativas.
+- [`01-passo2-fila-elasticmq.png`](./evidencias/01-passo2-fila-elasticmq.png) ([log completo](./evidencias/passo2_fila.txt)) — Container `softwaremill/elasticmq-native` ativo na porta `9324` e criação da fila `guias` com `VisibilityTimeout=15`;
+- [`02-passo5-um-consumidor-visibility-timeout.png`](./evidencias/02-passo5-um-consumidor-visibility-timeout.png) ([log completo](./evidencias/passo5_um_consumidor.txt)) — Execução do `produtor.py` (21 mensagens) + 1 consumidor gerando `G-R-001`..`G-R-020` e a mensagem inválida voltando a cada 15 s com `ApproximateReceiveCount` subindo (`1`, `2`, `3`);
+- [`03-passo5-dois-consumidores.png`](./evidencias/03-passo5-dois-consumidores.png) ([log completo](./evidencias/passo5_dois_consumidores.txt)) — Dois terminais com `consumidor.py` (PIDs distintos) dividindo as 20 mensagens e recebendo a reentrega da mensagem inválida;
+- [`04-opcional-dlq.png`](./evidencias/04-opcional-dlq.png) ([log completo](./evidencias/passo5_opcional_dlq.txt)) — *(Opcional)* Execução de `configurar_dlq.py` movendo a mensagem inválida para `guias-dlq` após 3 tentativas.
 
 ---
 
