@@ -24,12 +24,21 @@ Este repositório implementa a comunicação assíncrona com fila compatível co
 
 ```text
 rotavital-mensageria/
-├── evidencias/                # Prints dos comandos e das saídas no terminal
+├── evidencias/
+│   ├── 01-passo2-fila-elasticmq.png
+│   ├── 02-passo5-um-consumidor-visibility-timeout.png
+│   ├── 03-passo5-dois-consumidores.png
+│   ├── 04-opcional-dlq.png
+│   ├── passo2_fila.txt
+│   ├── passo5_um_consumidor.txt
+│   ├── passo5_dois_consumidores.txt
+│   └── passo5_opcional_dlq.txt
 ├── tests/
 │   └── unit/
 │       └── test_mensageria.py # Testes unitários do produtor e do consumidor
 ├── configurar_dlq.py          # (Opcional) Cria guias-dlq e RedrivePolicy (maxReceiveCount=3)
 ├── consumidor.py              # Passo 3: consumidor SQS com confirmação pós-processamento
+├── gerar_evidencias.py        # Automação da coleta de logs (.txt) e prints (.png)
 ├── preparar_fila.ps1          # Helper PowerShell para (re)criar a fila guias (VisibilityTimeout=15)
 ├── produtor.py                # Passo 4: publica 20 pedidos válidos (R-001..R-020) e 1 inválido
 ├── requirements.txt           # Dependência boto3
@@ -207,5 +216,5 @@ Todos os prints de terminal (`.png`) e registros brutos (`.txt`) dos comandos ex
 ## Uso de IA (PO-CESAR-021)
 
 - **Ferramenta**: Antigravity (Google DeepMind) integrada ao ambiente local de desenvolvimento.
-- **Finalidade**: apoio na estruturação dos scripts do Caminho A (`consumidor.py`, `produtor.py`, `configurar_dlq.py` e `preparar_fila.ps1`), implementação dos testes unitários (`tests/unit/test_mensageria.py`) e organização inicial deste `README.md`.
+- **Finalidade**: apoio na estruturação dos scripts do Caminho A (`consumidor.py`, `produtor.py`, `configurar_dlq.py`, `preparar_fila.ps1` e `gerar_evidencias.py`), implementação dos testes unitários (`tests/unit/test_mensageria.py`) e organização deste `README.md`.
 - **Como foi validado**: verificação automatizada da lógica de publicação, confirmação pós-processamento (`delete_message`) e retenção em falha via testes unitários (`python -m unittest discover -s tests/unit -v`), subida do container Docker `softwaremill/elasticmq-native` na porta `9324`, execução real no terminal local do estudante com 1 e 2 consumidores para captura dos prints em `evidencias/` e gravação do vídeo demonstrativo, além da revisão autoral das respostas conceituais aplicadas ao domínio do Rota Vital.
