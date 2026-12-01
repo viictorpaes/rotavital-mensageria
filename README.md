@@ -124,6 +124,17 @@ python -m unittest discover -s tests/unit -v
 
 ---
 
+## Resumo dos experimentos executados
+
+| Experimento | Configuração | Processos (`PID`) | Resultado observado | Evidência |
+| :--- | :--- | :---: | :--- | :--- |
+| **Passo 2** — Subida e fila | ElasticMQ (`9324`) + `VisibilityTimeout=15` | — | Fila `guias` criada (`arn:aws:sqs:elasticmq:000000000000:guias`) | [`01-passo2-fila-elasticmq.png`](./evidencias/01-passo2-fila-elasticmq.png) / [`passo2_fila.txt`](./evidencias/passo2_fila.txt) |
+| **Passo 5.1** — 1 consumidor | 20 válidas + 1 inválida | `31736` | Gerou `G-R-001`..`G-R-020`; inválida falhou às `16:42:03` (`'1'`), `16:42:18` (`'2'`) e `16:42:33` (`'3'`) | [`02-passo5-um-consumidor-visibility-timeout.png`](./evidencias/02-passo5-um-consumidor-visibility-timeout.png) / [`passo5_um_consumidor.txt`](./evidencias/passo5_um_consumidor.txt) |
+| **Passo 5.2** — 2 consumidores | 20 válidas + 1 inválida em paralelo | `10388` e `35080` | Divisão `10` / `10` (`10388` pegou as ímpares `G-R-001`..`019`; `35080` pegou as pares `G-R-002`..`020`) + reentrega após 15 s | [`03-passo5-dois-consumidores.png`](./evidencias/03-passo5-dois-consumidores.png) / [`passo5_dois_consumidores.txt`](./evidencias/passo5_dois_consumidores.txt) |
+| **Opcional** — DLQ | `guias-dlq` (`maxReceiveCount=3`) | `21400` | Inválida falhou 3 vezes (`16:43:05`, `16:43:20`, `16:43:35`) e foi movida automaticamente para `guias-dlq` | [`04-opcional-dlq.png`](./evidencias/04-opcional-dlq.png) / [`passo5_opcional_dlq.txt`](./evidencias/passo5_opcional_dlq.txt) |
+
+---
+
 ## Perguntas e respostas
 
 ### 1. Por que o consumidor só apaga a mensagem depois de processar? O que aconteceria se apagasse antes?
@@ -134,9 +145,11 @@ Se o consumidor apagasse a mensagem **antes** de processar (logo após o `receiv
 
 ### 2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?
 
-Com dois processos executando `consumidor.py` simultaneamente (cada um com seu `PID` e buscando lotes com `MaxNumberOfMessages=10` e *long polling* `WaitTimeSeconds=10`), as 20 mensagens válidas são **distribuídas entre os dois processos** em lotes (por exemplo, cada consumidor captura fatias de até 10 mensagens conforme a concorrência das chamadas `receive_message`, dividindo a carga total entre os dois `PID`s), e a mensagem inválida também pode alternar entre os dois consumidores a cada reentrega de 15 segundos.
+No nosso teste prático ([`passo5_dois_consumidores.txt`](./evidencias/passo5_dois_consumidores.txt)), com dois processos executando `consumidor.py` simultaneamente (`PID 10388` no Terminal 1 e `PID 35080` no Terminal 2) já aguardando em *long polling* (`WaitTimeSeconds=10`), as 20 mensagens válidas **dividiram-se exatamente metade para cada processo (10 guias para cada `PID`) de forma intercalada**:
+- **Terminal 1 (`PID 10388`)**: processou as 10 requisições ímpares (`G-R-001`, `G-R-003`, ..., `G-R-019`) e também recebeu a mensagem inválida (`16:42:41` com `ApproximateReceiveCount: '1'` e `16:42:56` com `'2'`);
+- **Terminal 2 (`PID 35080`)**: processou as 10 requisições pares (`G-R-002`, `G-R-004`, ..., `G-R-020`).
 
-Quanto à **ordem**: embora dentro de um mesmo lote local em baixa latência muitas mensagens apareçam próximas da sequência `R-001`..`R-020`, **a ordem global de processamento não é garantida** — já que dois processos paralelos consomem e imprimem em velocidades independentes (por exemplo, um consumidor pode concluir `R-011` antes de o outro terminar `R-002`), além de qualquer falha/reentrega deslocar aquela mensagem para o fim da fila após 15 segundos.
+Quanto à **ordem**: embora dentro de cada terminal isolado a sequência relativa (`001, 003, 005...` e `002, 004, 006...`) tenha parecido crescente no ambiente local de baixa latência, **a ordem global de conclusão entre os dois processos concorrentes não é garantida** — dois *workers* paralelos executam em velocidades independentes no sistema operacional (por exemplo, `G-R-002` no `PID 35080` pode finalizar antes de `G-R-001` no `PID 10388`), e qualquer falha temporária desloca aquela mensagem para ser reprocessada somente 15 segundos depois, fora de posição.
 
 Segundo a **documentação oficial do Amazon SQS para filas padrão (*Standard Queues*)**, elas oferecem apenas **ordenação de melhor esforço (*best-effort ordering*)**: o SQS faz o possível para preservar a ordem de envio, mas ocasionalmente mensagens podem ser entregues fora da sequência original devido à arquitetura distribuída de alta disponibilidade. Quando a aplicação exige ordem estrita e preservação exata de sequência por grupo, deve-se utilizar uma **fila FIFO (`*.fifo`)** com `MessageGroupId`.
 
@@ -154,8 +167,8 @@ Isso exige que o consumidor seja **idempotente**: processar a mesma mensagem `N`
 ### 4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?
 
 O **visibility timeout** (configurado em `15` segundos na fila `guias`) é a janela de tempo durante a qual uma mensagem entregue a um consumidor por `receive_message` fica **oculta** para os demais consumidores enquanto aguarda processamento e confirmação.
-- Na prática, quando a 21ª mensagem (`{"hospital": "H-Recife"}`, sem `requisicaoId`) chegou ao consumidor, `processar()` lançou `ValueError("mensagem sem requisicaoId")`, o fluxo caiu no `except` e **`sqs.delete_message` não foi executado**.
-- Durante os 15 segundos seguintes, a mensagem permaneceu invisível na fila; assim que o *visibility timeout* expirou sem confirmação, o ElasticMQ/SQS tornou a mensagem visível novamente e a reentregou no próximo `receive_message`, incrementando o atributo `ApproximateReceiveCount` (`1` → `2` → `3` → ...), repetindo esse ciclo a cada 15 segundos indefinidamente (*poison message*).
+- Na prática ([`passo5_um_consumidor.txt`](./evidencias/passo5_um_consumidor.txt)), quando a 21ª mensagem (`{"hospital": "H-Recife"}`, sem `requisicaoId`) chegou ao consumidor, `processar()` lançou `ValueError("mensagem sem requisicaoId")`, o fluxo caiu no `except` e **`sqs.delete_message` não foi executado**.
+- Durante os 15 segundos seguintes, a mensagem permaneceu invisível na fila; assim que o *visibility timeout* expirou sem confirmação, o ElasticMQ tornou a mensagem visível novamente e a reentregou pontualmente a cada 15 segundos (`16:42:03` com `ApproximateReceiveCount: '1'`, `16:42:18` com `'2'` e `16:42:33` com `'3'`). No experimento opcional ([`passo5_opcional_dlq.txt`](./evidencias/passo5_opcional_dlq.txt)), após a 3ª falha (`16:43:05`, `16:43:20`, `16:43:35`), a mensagem deixou de voltar para `guias` e foi movida automaticamente para `guias-dlq`.
 
 **Para que serve uma DLQ (*Dead Letter Queue* / fila de mensagens mortas):**
 Uma DLQ é uma fila separada associada à fila principal por meio de uma *Redrive Policy* com um número máximo de tentativas (`maxReceiveCount`, por exemplo `3`). Quando uma mensagem falha repetidamente e atinge `maxReceiveCount` sem ser confirmada, o SQS a move automaticamente da fila principal para a DLQ. Isso serve para:

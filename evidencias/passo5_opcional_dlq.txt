@@ -1,0 +1,30 @@
+=== OPCIONAL: DEAD LETTER QUEUE (guias-dlq, maxReceiveCount=3) ===
+$ python configurar_dlq.py
+DLQ criada: http://localhost:9324/000000000000/guias-dlq
+DLQ ARN: arn:aws:sqs:elasticmq:000000000000:guias-dlq
+Fila principal configurada com maxReceiveCount=3: http://localhost:9324/000000000000/guias
+
+$ python consumidor.py  # 1 pedido valido + 1 invalido (3 falhas -> DLQ)
+[16:43:04] 21400 guia G-R-001 H-Recife
+[16:43:05] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '1'}
+[16:43:20] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '2'}
+[16:43:35] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '3'}
+
+$ aws sqs receive-message --queue-url http://localhost:9324/000000000000/guias-dlq --attribute-names All --endpoint-url http://localhost:9324
+{
+    "Messages": [
+        {
+            "MessageId": "64a94f70-6df0-4be2-a371-f03c5acd507b",
+            "ReceiptHandle": "64a94f70-6df0-4be2-a371-f03c5acd507b#bc947baa-59df-4094-9f4e-129e1d11c2ec",
+            "MD5OfBody": "d2ed8f80bc4357ba5765b4dd10db25eb",
+            "Body": "{\"hospital\": \"H-Recife\"}",
+            "Attributes": {
+                "DeadLetterQueueSourceArn": "arn:aws:sqs:elasticmq:000000000000:guias",
+                "ApproximateFirstReceiveTimestamp": "1796154185009",
+                "SentTimestamp": "1796154185001",
+                "SenderId": "127.0.0.1",
+                "ApproximateReceiveCount": "4"
+            }
+        }
+    ]
+}

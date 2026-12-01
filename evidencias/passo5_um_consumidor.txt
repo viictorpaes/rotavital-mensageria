@@ -1,0 +1,28 @@
+=== PASSO 5.1: UM CONSUMIDOR E VISIBILITY TIMEOUT (15 s) ===
+$ python produtor.py
+21 mensagens enviadas
+
+$ python consumidor.py
+[16:42:02] 31736 guia G-R-001 H-Recife
+[16:42:02] 31736 guia G-R-002 H-Recife
+[16:42:02] 31736 guia G-R-003 H-Recife
+[16:42:02] 31736 guia G-R-004 H-Recife
+[16:42:02] 31736 guia G-R-005 H-Recife
+[16:42:02] 31736 guia G-R-006 H-Recife
+[16:42:02] 31736 guia G-R-007 H-Recife
+[16:42:02] 31736 guia G-R-008 H-Recife
+[16:42:02] 31736 guia G-R-009 H-Recife
+[16:42:02] 31736 guia G-R-010 H-Recife
+[16:42:03] 31736 guia G-R-011 H-Recife
+[16:42:03] 31736 guia G-R-012 H-Recife
+[16:42:03] 31736 guia G-R-013 H-Recife
+[16:42:03] 31736 guia G-R-014 H-Recife
+[16:42:03] 31736 guia G-R-015 H-Recife
+[16:42:03] 31736 guia G-R-016 H-Recife
+[16:42:03] 31736 guia G-R-017 H-Recife
+[16:42:03] 31736 guia G-R-018 H-Recife
+[16:42:03] 31736 guia G-R-019 H-Recife
+[16:42:03] 31736 guia G-R-020 H-Recife
+[16:42:03] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '1'}
+[16:42:18] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '2'}
+[16:42:33] falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '3'}
